@@ -1,0 +1,79 @@
+{
+  "name": "team-hub",
+  "displayName": "Team Hub",
+  "version": "0.2.6",
+  "description": "Install crew-member TEAMS (one git repo per team) globally into Kiro Crew, with ordered install, collision refusal, and per team/sub-team lifecycle; plus a read-only workflow run-state view. The app orchestrates and shows UX; a team's own Python engine, when it ships one, always runs SHELLED-OUT as a subprocess, never imported in-process.",
+  "author": "Kiro Crew Maintainers",
+  "license": "Proprietary",
+  "tags": [
+    "sdlc",
+    "teams",
+    "workflow",
+    "crew",
+    "productivity"
+  ],
+  "defaultEnabled": false,
+  "platform": {
+    "os": [
+      "macos",
+      "linux",
+      "windows"
+    ]
+  },
+  "permissions": {
+    "api": [
+      "/api/apps/team-hub",
+      "/api/apps/team-hub/*"
+    ],
+    "events": [
+      "notification"
+    ],
+    "mcpTools": [
+      "execute_bash",
+      "read",
+      "glob",
+      "grep"
+    ],
+    "storage": true,
+    "network": false
+  },
+  "notifications": {
+    "channels": [
+      {
+        "id": "self-repair",
+        "name": "Team self-repair",
+        "icon": "Wrench",
+        "defaultPriority": "default"
+      }
+    ]
+  },
+  "ui": {
+    "entry": "index.mjs",
+    "pages": [
+      {
+        "id": "teams",
+        "label": "Team Hub",
+        "route": "/teams",
+        "iconUrl": "assets/teams.svg"
+      },
+      {
+        "id": "runs",
+        "label": "Workflow Runs",
+        "route": "/runs",
+        "iconUrl": "assets/runs.svg"
+      }
+    ]
+  },
+  "backend": {
+    "hooks": {
+      "routes": "backend.routes:register_routes",
+      "on_startup": "backend.self_repair:on_startup"
+    }
+  },
+  "config": {
+    "//": "repo_root is a team's CONTENT repo the app installs FROM and shells any engine out to. For the Sopra (sop) team this is the Backbone AI content repo. Because this app is packaged as its OWN standalone repo (outside the content tree), repo_root MUST be set to the content repo path; BACKBONE_REPO_ROOT env overrides it.",
+    "repo_root": "",
+    "install_target": "claude",
+    "install_provider": "kiro-cli"
+  }
+}
