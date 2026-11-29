@@ -131,6 +131,7 @@ ui/
 | GET | `/teams/members` | Per-member details `?code=` (installed) or `?source=` (repo) |
 | GET | `/runs` | List workflow runs (read-only) |
 | GET | `/runs/detail?workflow=&run=` | One run's stations + audit trace (read-only) |
+| GET | `/runs/artifact?workflow=&run=&name=` | Text preview of one station output under `artifacts/` (read-only) |
 
 ## Install record and data
 

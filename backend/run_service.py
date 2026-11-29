@@ -20,6 +20,11 @@ import yaml
 
 from .paths import runs_dir
 
+# Station outputs a run writes next to its state file, previewable on the Runs page.
+ARTIFACTS_DIR = "artifacts"
+ARTIFACT_SUFFIXES = {".md", ".txt", ".log", ".json", ".jsonl", ".yml", ".yaml"}
+ARTIFACT_MAX_BYTES = 256 * 1024
+
 
 def list_runs(config: dict | None = None, limit: int = 100) -> list[dict[str, Any]]:
     """List workflow runs found under outputs/runs, newest first."""
@@ -49,7 +54,35 @@ def get_run(workflow: str, run_id: str, config: dict | None = None) -> dict[str,
         return None
     detail = _summarize(state_file)
     detail["audit_trace"] = _read_trace(run_dir / "audit-trace.jsonl")
+    detail["artifacts"] = _list_artifacts(run_dir / ARTIFACTS_DIR)
     return detail
+
+
+def read_artifact(workflow: str, run_id: str, name: str, config: dict | None = None) -> dict[str, Any] | None:
+    """Text of one station output under the run's ``artifacts/`` dir, at most
+    ``ARTIFACT_MAX_BYTES`` of it. ``None`` when missing or not a text type."""
+    if not name:
+        return None
+    path = runs_dir(config) / workflow / run_id / ARTIFACTS_DIR / name
+    if path.suffix.lower() not in ARTIFACT_SUFFIXES or not path.is_file():
+        return None
+    size = path.stat().st_size
+    with path.open("rb") as fh:
+        raw = fh.read(ARTIFACT_MAX_BYTES)
+    text = raw.decode("utf-8", errors="replace")
+    return {"name": name, "size": size, "truncated": size > ARTIFACT_MAX_BYTES, "text": text}
+
+
+def _list_artifacts(artifacts_dir: Path, limit: int = 200) -> list[dict[str, Any]]:
+    if not artifacts_dir.is_dir():
+        return []
+    out: list[dict[str, Any]] = []
+    for path in sorted(artifacts_dir.rglob("*")):
+        if path.is_file() and path.suffix.lower() in ARTIFACT_SUFFIXES:
+            out.append({"name": path.relative_to(artifacts_dir).as_posix(), "size": path.stat().st_size})
+            if len(out) >= limit:
+                break
+    return out
 
 
 def _summarize(state_file: Path) -> dict[str, Any]:

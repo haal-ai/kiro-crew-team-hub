@@ -22,6 +22,7 @@ member-stars / triggers feature)
     GET    /teams/members               -> per-member details ?code= (installed) | ?source= (repo)
     GET    /runs                        -> list workflow runs (read-only)
     GET    /runs/detail?workflow=&run=  -> one run's stations + audit trace (read-only)
+    GET    /runs/artifact?workflow=&run=&name= -> one station output's text (read-only)
 
 Nothing here imports the Backbone engine. The team service writes agent specs /
 payload directly (the app backend runs in-process with gateway privilege).
@@ -627,6 +628,18 @@ async def handle_run_detail(request, ctx):
     return _json(detail)
 
 
+async def handle_run_artifact(request, ctx):
+    workflow = _query(request, "workflow")
+    run = _query(request, "run")
+    name = _query(request, "name")
+    if not workflow or not run or not name:
+        return _json({"error": "workflow, run and name query params required"}, status=400)
+    artifact = run_service.read_artifact(workflow, run, name, _config(ctx))
+    if artifact is None:
+        return _json({"error": "artifact not found"}, status=404)
+    return _json(artifact)
+
+
 # --- transport helpers (aiohttp-shaped, defensive) ---
 
 
@@ -678,4 +691,5 @@ def register_routes(ctx):
         AppRoute("GET", "/teams/members", handle_members),
         AppRoute("GET", "/runs", handle_list_runs),
         AppRoute("GET", "/runs/detail", handle_run_detail),
+        AppRoute("GET", "/runs/artifact", handle_run_artifact),
     ]

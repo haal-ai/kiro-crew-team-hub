@@ -810,7 +810,26 @@ async function renderRuns(root) {
       traceBtn.disabled = true;
     }
 
-    list.appendChild(el("div", { class: "run" }, header, stations, traceBtn, trace));
+    const outputs = el("div", { class: "run-outputs", style: "display:flex;gap:6px;flex-wrap:wrap;margin:6px 0" });
+    const preview = el("pre", { class: "trace", style: "display:none" });
+    const outputsBtn = el("button", { class: "link-btn" }, "Show outputs");
+    const runQuery = `workflow=${encodeURIComponent(run.workflow)}&run=${encodeURIComponent(run.run_id)}`;
+    outputsBtn.addEventListener("click", async () => {
+      const { artifacts = [] } = await apiGet(`/runs/detail?${runQuery}`);
+      outputs.innerHTML = "";
+      if (!artifacts.length) outputs.appendChild(el("span", { class: "muted" }, "No station outputs."));
+      for (const a of artifacts) {
+        const btn = el("button", { class: "link-btn" }, `${a.name} (${a.size} B)`);
+        btn.addEventListener("click", async () => {
+          const art = await apiGet(`/runs/artifact?${runQuery}&name=${encodeURIComponent(a.name)}`);
+          preview.textContent = art.text + (art.truncated ? "\n… (truncated)" : "");
+          preview.style.display = "block";
+        });
+        outputs.appendChild(btn);
+      }
+    });
+
+    list.appendChild(el("div", { class: "run" }, header, stations, traceBtn, trace, outputsBtn, outputs, preview));
   }
 }
 
